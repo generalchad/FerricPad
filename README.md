@@ -6,9 +6,15 @@ FerricPad is a Windows plain-text editor built with Rust and FLTK. Open a
 blank document or pass a UTF-8 file on the command line. Each window edits
 one document.
 
-FerricPad continues the work of Damn Simple Notepad. The [first milestone](docs/ROADMAP.md#5-milestones)
-measures how quickly you can type into the right document and checks that
-a slow file open can never erase your first keystrokes.
+**Speed comes first.** FerricPad continues the work of Damn Simple Notepad
+and aims for feature parity with Windows Notepad, Notepad++, Kate and
+similar editors. We measure startup from launch to the first visible
+keystroke in the intended document.
+
+The [first milestone](docs/ROADMAP.md#5-milestones) targets a quick return
+to your last document, including unsaved edits, with an option to always
+start blank. **The current build has no session recovery.** It prompts
+before closing a modified document.
 
 ## Build and run on Windows
 

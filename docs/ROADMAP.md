@@ -5,25 +5,30 @@ Adapted from the [Damn Simple Notepad plan](README.md). Feature IDs and mileston
 **Speed is FerricPad's first feature.** Start the editor, type a character and see
 it appear in the right document. That is the startup test.
 
-[Startup rules](#2-decisions-locked) · [Reference editors](#reference-editors) ·
+[Startup rules](#startup-rules) · [Closing and recovery](#closing-and-recovery) ·
+[Reference editors](#reference-editors) ·
 [Milestones](#5-milestones) · [Feature index](#7-feature-index) · [Next tasks](TASKS.md)
 
 ## 1. Vision
 
 FerricPad should be the quickest way to jot down a thought,
-correct a file or inspect a log on Windows. Keep the familiar shortcuts
-of Windows Notepad and the convenience of returning straight to work in
-Notepad++. Start in the editor every time.
+correct a file or inspect a log on Windows. Aim for feature parity with
+Windows Notepad, Notepad++, Kate and similar editors. Prioritize familiar
+Windows shortcuts, Notepad++-style session restore and Kate's navigation
+and split views. Add each workflow only when it preserves responsiveness.
 
 ## 2. Decisions locked
 
 - **D1. Speed comes first.** Measure from process launch through the first
-  visible keystroke. Track opening, scrolling, searching and saving too.
+  visible keystroke. Track typing, opening, scrolling, searching, saving
+  and shutdown too. Measure the cost of each feature and dependency.
 - **D2. Open directly to edit.** Put keyboard focus in the document. No
   splash, welcome page, project picker or click before typing.
-- **D3. Reopen the last file by default.** If there is no usable last file,
-  start blank. Offer **Always start blank**. An explicit file wins in either
-  mode.
+- **D3. Resume the last open document by default.** Include unsaved edits
+  and untitled drafts. Fall back to a blank document. Offer **Always start
+  blank**. An explicit file wins in either mode.
+- **D4. Exit quietly when work is safe.** Preserve unsaved text separately
+  from the original file. Ask before an action would lose edits.
 
 ### Startup rules
 
@@ -33,14 +38,30 @@ Evaluate the rows in order. These are acceptance criteria for M1.
 |---|---|
 | Open a readable file from Explorer or the command line | Into that file. Ignore the remembered file and the blank preference. |
 | The explicitly requested file cannot open | Into a new Untitled document. Explain the failure without taking focus. Never substitute another file. |
-| No file requested and Always start blank is on | Into a new Untitled document. Skip the remembered path. |
-| No file requested and the last file is available | Into the last successfully opened or saved file, read from disk. |
-| First run, no history, unreadable settings, missing file or unavailable drive | Into a new Untitled document without waiting on a blocking prompt. |
+| No file requested and Always start blank is on | Into a new Untitled document. Skip session restore. |
+| The last document has a valid draft | Into the recovered text, still marked unsaved, even if the original file is unavailable. |
+| The last document was a readable file with no pending edits | Into that file, read from disk. |
+| First run, blank last document, unavailable file or unusable session | Into a new Untitled document without a blocking prompt. Preserve any unresolved draft. |
 
-Never replace newly typed text when a slow read finishes. If a remembered
-file misses the startup deadline, keep the blank document and offer to open
-the file separately. Reopening a path does not recover unsaved edits. Keep
-the save prompt. Draft recovery is a separate candidate.
+Never replace newly typed text when a slow read finishes. If a file or
+draft misses the automatic restore deadline, keep the blank document and
+offer to open the delayed result separately. An explicit launch must leave
+any skipped draft recoverable.
+
+### Closing and recovery
+
+M1 covers the last open document across a normal application exit.
+
+| Action | Expected behavior |
+|---|---|
+| Exit with no unsaved changes | Close without prompting. Remember the active file or blank document when history is enabled. |
+| Exit with unsaved edits | Persist the latest text as a session draft. Close without prompting once recovery is assured. Leave the source file untouched. |
+| Draft storage fails or is disabled | Offer Save, Discard or Cancel before losing edits. A cancelled or failed save keeps the editor open with the edits intact. |
+| New, Open or drop would replace unsaved work | Ask before discarding edits. Keep them available if the replacement fails or is cancelled. |
+| Save a recovered draft | Protect against changes to the original file since the draft was made. Clear the draft only after a successful save or intentional discard. |
+
+**Always start blank** clears path history and stops recording paths and
+new drafts. Resolve existing unsaved work before deleting any draft.
 
 ## 3. Guiding principles
 
@@ -55,15 +76,16 @@ the save prompt. Draft recovery is a separate candidate.
 
 The [current build](CONTEXT.md) opens a blank document or reads a UTF-8
 file given on the command line. It reads and writes on the UI thread.
-It does not persist a last path or display settings. The [historical
-baseline](performance/M1-baseline.md) measured a different executable.
-FerricPad needs its own first-input measurements.
+It prompts on exit with unsaved changes and has no session recovery or
+saved display settings. The [historical baseline](performance/M1-baseline.md)
+measured Damn Simple Notepad. FerricPad needs its own first-input and
+shutdown measurements.
 
 See [Tasks](TASKS.md) for the next checks and implementation order.
 
 ### Reference editors
 
-The two primary comparisons are Windows Notepad and Notepad++. The other
+The primary comparisons are Windows Notepad, Notepad++ and Kate. The other
 projects supply specific workflows to try. Each link is a project or vendor
 reference. Features vary by version, particularly Windows Insider previews.
 The list is a working comparison set, not a claim of complete market coverage.
@@ -98,12 +120,12 @@ The list is a working comparison set, not a claim of complete market coverage.
 
 1. Measure the current Release build with an empty document and local files.
    Compare equivalent launches with Windows Notepad and Notepad++.
-2. Protect unsaved text on file drop and failed Save As.
-3. Wire the explicit path, last-file preference and blank fallback into
-   startup. Restore focus and defer unrelated work.
+2. Trace startup overhead, focus the editor and defer optional work.
+3. Implement the startup rules and safe draft recovery on exit. Protect
+   unsaved text on file drop and failed Save As.
 
-**Done when** every startup row passes, including the first character typed
-without a click, and delayed reads lose zero edits. Publish before and after
+**Done when** the startup and exit checks pass, the first character appears
+without a click and delayed reads lose zero edits. Publish before and after
 median and 95th percentile times using the [same procedure](TOOLS.md#2-measuring-speed).
 Investigate any slowdown on the existing blank launch before shipping.
 
@@ -128,9 +150,8 @@ M1 performance. Keep unselected features in the comparison list.
 
 ### M4. Evaluate advanced workflows
 
-Prototype the highest-value remaining candidates individually. Start with
-tabs and recovery only after deciding what may be persisted. Measure the
-cost with the feature enabled and disabled.
+Evaluate tabs, multi-document sessions, split views and crash recovery
+individually. Measure the cost with each feature enabled and disabled.
 
 **Done when** each prototype has a recorded adopt or defer decision, with a
 user scenario, timing results and data protection checks.
@@ -139,7 +160,7 @@ user scenario, timing results and data protection checks.
 
 | Review point | Scope | Evidence |
 |---|---|---|
-| First startup candidate | M1 | Startup matrix, failure checks and baseline comparison |
+| First startup candidate | M1 | Startup, exit and recovery checks plus baseline comparison |
 | File handling candidate | M2 | Round-trip fixtures and large-file results |
 | Follow-up releases | Selected M3 and M4 work | Keyboard checks and repeat of startup measurements |
 
@@ -159,7 +180,7 @@ implementation. Milestones for candidates indicate when to evaluate them.
 | F-01 | Cold and warm time to first visible input | M1 | Planned. Baseline first. |
 | F-02 | Start directly in an editable Untitled document | M1 | Partial. Blank launch exists. Confirm focus and first key. |
 | F-03 | Open a file supplied by Explorer or command line | M1 | Partial. The first argument is read synchronously. Verify focus and handle failures without blocking. |
-| F-04 | Reopen the last file, with safe blank fallback | M1 | Planned |
+| F-04 | Resume the last open document or start blank | M1 | Planned. Include drafts from F-32. |
 | F-05 | Always start blank setting | M1 | Planned |
 | F-06 | Keep typing and scrolling smooth during highlighting | M2 | Planned. Measure plain text before adding highlighting. |
 | F-07 | Responsive open, find and save on large files and long lines | M2 | Planned. Measure size and memory limits. |
@@ -169,8 +190,8 @@ implementation. Milestones for candidates indicate when to evaluate them.
 
 | ID | Feature | Milestone | FerricPad status |
 |---|---|---|---|
-| F-09 | New, Open, Save, Save As and close prompts | M1 | Partial. File commands and prompts exist. Verify the V3 failure cases. |
-| F-10 | Drag a file onto the window | M1 | Partial. Dirty-check guard and single-file drop handling implemented (B1); V3 on-screen check pending. |
+| F-09 | New, Open, Save, Save As and exit | M1 | Partial. Modified documents still prompt on exit. Verify V3 and V5. |
+| F-10 | Drag a file onto the window | M1 | Planned. Route drops through the same checks as Open (B1). |
 | F-11 | Undo, cut, copy, paste and select all | Current | Partial. Undo menu action is a placeholder. |
 | F-12 | Redo, delete command and multiple undo steps | M3 | Partial. Delete is wired. Verify native undo and redo. |
 | F-13 | Find next, wrap around and match case | Current | Partial. Forward case-sensitive literal search only. |
@@ -197,7 +218,7 @@ implementation. Milestones for candidates indicate when to evaluate them.
 |---|---|---|---|
 | F-30 | Tabs, reorder, pin, detach, switch, Save All and Close Others | M4 | Candidate |
 | F-31 | Restore multiple files, caret positions, selections and scroll offsets | M4 | Candidate |
-| F-32 | Unsaved tabs, periodic snapshots, crash recovery and backup copies | M4 | Candidate |
+| F-32 | Preserve unsaved work across exit and relaunch | M1 | Planned for named and untitled documents. Periodic snapshots, crash recovery and backup copies remain M4 candidates. |
 | F-33 | Detect external changes, reload safely and protect read-only files | M2 | Planned |
 | F-34 | Split view, clone a document and synchronize scrolling | M4 | Candidate |
 | F-35 | Line numbers, current line, visible whitespace, indentation guides and end marks | M3 | Candidate |
@@ -225,15 +246,17 @@ implementation. Milestones for candidates indicate when to evaluate them.
   govern releases? Measure M1 first. Use matched comparisons until then.
 - **Large files.** At what size should FerricPad defer highlighting? Use the first
   repeatable increase in input latency to guide the threshold.
-- **Recovery.** Should FerricPad ever retain unsaved text after exit? Decide the
-  privacy, retention and cleanup rules before adding snapshots.
+- **Draft storage.** Where should drafts live, how should they be protected
+  and how can users recover drafts skipped during launch? Define retention
+  and cleanup for interrupted writes and multiple running instances.
 
 ## 9. Risks
 
 | Risk | Check |
 |---|---|
 | A slow or disconnected drive stalls startup. | Simulate delayed reads. Bound automatic reopen and leave typing intact. |
-| Remembered paths reveal private names. | In blank mode skip history, clear the stored path and avoid logging paths. |
+| Session data exposes private names or text. | Test blank mode and cleanup. Keep paths and draft contents out of logs. |
+| An older draft overwrites newer work. | Test interrupted writes, concurrent windows and external edits before saving a recovered draft. |
 | Recoloring or restore steals focus. | Type during startup and again after the highlighting delay. Verify both characters. |
 | Speed comparisons reward doing less work. | Compare the same file, settings and visible outcome. Record skipped work. |
 | Additional editor tools slow down a blank launch. | Repeat the M1 measurements for each candidate. |

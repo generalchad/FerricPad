@@ -13,7 +13,8 @@ unreadable file can display a blocking error. Reads and saves are synchronous.
 
 `NotepadState` keeps the font, zoom, wrapping and status bar choices for the
 current window. They reset at exit. There is no stored path, draft recovery
-or Always start blank preference yet.
+or Always start blank preference yet. These are
+[M1 goals](ROADMAP.md#closing-and-recovery).
 
 ## File safety
 

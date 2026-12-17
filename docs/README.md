@@ -1,13 +1,15 @@
 # FerricPad documentation
 
 FerricPad continues the work of [Damn Simple Notepad](https://github.com/generalchad/DamnSimple_WindowsNotepad).
-The first goal is to make the first character visible in the right document
-as quickly as possible. Protect unsaved text throughout that process.
+Speed comes first, from the first visible keystroke through editing and
+shutdown. The [session plan](ROADMAP.md#closing-and-recovery) explains
+when FerricPad should restore unsaved text and when it should ask to save.
 
 | Question | Guide |
 |---|---|
 | How do I build and run it? | [Getting started](../README.md) |
 | What works in the Rust version today? | [Current behavior and constraints](CONTEXT.md) |
+| Which document should open at launch? | [Startup rules](ROADMAP.md#startup-rules) |
 | Which product decisions carry forward? | [Roadmap and feature index](ROADMAP.md) |
 | What should I work on next? | [Tasks and acceptance checks](TASKS.md) |
 | How do I check a change? | [Engineering and SonarQube](ENGINEERING.md) |
