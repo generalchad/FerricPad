@@ -1,0 +1,10 @@
+[package]
+name = "FerricPad"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fltk = { version = "1.4", features = ["fltk-bundled"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_Graphics_Dwm", "Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
